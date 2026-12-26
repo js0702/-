@@ -1,0 +1,97 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // Validation Blueprint (No existing() or diff() inside)
+    function isValidDispatch(data) {
+      return data.ownerId is string
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidDateString(data.date)
+        && data.company is string && data.company.size() >= 1 && data.company.size() <= 80
+        && data.siteAddress is string && data.siteAddress.size() >= 1 && data.siteAddress.size() <= 160
+        && data.vehicleNumber is string && data.vehicleNumber.size() >= 1 && data.vehicleNumber.size() <= 30
+        && data.driverName is string && data.driverName.size() >= 1 && data.driverName.size() <= 40
+        && data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 30
+        && (!('bankAccount' in data) || (data.bankAccount is string && data.bankAccount.size() <= 60))
+        && data.amount is int && data.amount >= 0 && data.amount <= 1000000000
+        && data.notes is string && data.notes.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Dispatch Ledger (Strict Owner Isolation / PII Protected)
+    match /dispatches/{dispatchId} {
+      // Single-document read strictly isolated to owner
+      allow get: if isSignedIn()
+        && isValidId(dispatchId)
+        && existing().ownerId == request.auth.uid;
+
+      // List queries strictly enforced against resource.data.ownerId
+      allow list: if isSignedIn()
+        && existing().ownerId == request.auth.uid;
+
+      // Create: Auth -> Static Validation -> Strict Keys -> Identity & Temporal Integrity
+      allow create: if isSignedIn()
+        && isValidId(dispatchId)
+        && incoming().keys().hasAll([
+          'ownerId', 'date', 'company', 'siteAddress',
+          'vehicleNumber', 'driverName', 'phone', 'amount',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'date', 'company', 'siteAddress',
+          'vehicleNumber', 'driverName', 'phone', 'bankAccount',
+          'amount', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidDispatch(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Update: Validation Blueprint first -> Owner check -> Action allowlist -> Immutable fields -> Server timestamp
+      allow update: if isSignedIn()
+        && isValidId(dispatchId)
+        && isValidDispatch(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'date', 'company', 'siteAddress', 'vehicleNumber',
+          'driverName', 'phone', 'bankAccount', 'amount', 'notes', 'updatedAt'
+        ]);
+
+      // Delete: strictly isolated to owner
+      allow delete: if isSignedIn()
+        && isValidId(dispatchId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

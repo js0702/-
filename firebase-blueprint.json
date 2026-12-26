@@ -1,0 +1,102 @@
+{
+  "entities": {
+    "Dispatch": {
+      "title": "Dispatch",
+      "description": "덤프 트럭 배차 1건의 운행 및 정산 기록",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "문서를 생성하고 소유한 인증 사용자의 UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "배차 날짜 (YYYY-MM-DD)",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "company": {
+          "type": "string",
+          "description": "발주/거래 업체명",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "siteAddress": {
+          "type": "string",
+          "description": "주소 또는 현장명",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "vehicleNumber": {
+          "type": "string",
+          "description": "덤프 차량번호",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "driverName": {
+          "type": "string",
+          "description": "운전기사 이름",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "phone": {
+          "type": "string",
+          "description": "운전기사 연락처",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "bankAccount": {
+          "type": "string",
+          "description": "운전기사 계좌번호 (은행명 포함, 선택 입력)",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "amount": {
+          "type": "number",
+          "description": "배차 금액 (원, 0 이상 정수)"
+        },
+        "notes": {
+          "type": "string",
+          "description": "비고 및 전달사항",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "서버 생성 타임스탬프"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "서버 최종 수정 타임스탬프"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "company",
+        "siteAddress",
+        "vehicleNumber",
+        "driverName",
+        "phone",
+        "amount",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/dispatches/{dispatchId}": {
+      "schema": {
+        "$ref": "#/entities/Dispatch"
+      },
+      "description": "소유자(ownerId)별로 격리된 덤프 트럭 배차 내역 컬렉션"
+    }
+  }
+}

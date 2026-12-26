@@ -1,0 +1,6 @@
+{
+  "name": "덤프배차노트",
+  "description": "덤프 트럭 배차 내역(날짜, 업체명, 현장명, 차량번호, 기사명, 연락처, 금액, 비고)을 등록하고 날짜별·업체별·차량별로 조회 및 엑셀 다운로드할 수 있는 배차 관리 웹 앱입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
